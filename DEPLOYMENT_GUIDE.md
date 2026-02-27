@@ -1,4 +1,4 @@
-# HostelOps: Smart Hostel Complaint & Maintenance Management System
+# SAHYADRI: Smart Complaint & Maintenance Management System
 ## Production Deployment Documentation
 
 ---
@@ -16,7 +16,7 @@
 
 ## Project Overview
 
-**HostelOps** is a containerized complaint management system designed for college hostels. It enables students to submit maintenance complaints and allows administrators to track, filter, and update complaint statuses in a centralized digital platform.
+**SAHYADRI** is a containerized complaint management system designed for college hostels. It enables students to submit maintenance complaints and allows administrators to track, filter, and update complaint statuses in a centralized digital platform.
 
 ### Key Objectives
 - ✅ Deploy a full-stack complaint management system
@@ -715,7 +715,7 @@ curl http://localhost/api/complaints
 | **Database** | Attached | Managed service |
 | **Best For** | Long-running apps | Event-driven, sporadic |
 
-**For HostelOps:** Serverful is appropriate because:
+**For SAHYADRI:** Serverful is appropriate because:
 1. Background complaint processing
 2. Persistent state needed
 3. 24/7 availability expected
@@ -725,7 +725,7 @@ curl http://localhost/api/complaints
 
 ## Conclusion
 
-HostelOps demonstrates a production-ready containerized application with:
+SAHYADRI demonstrates a production-ready containerized application with:
 - ✅ Full-stack functionality (Student + Admin modules)
 - ✅ Proper containerization (Docker + Compose)
 - ✅ Reverse proxy routing (Nginx)

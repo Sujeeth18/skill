@@ -95,11 +95,17 @@ app.post('/api/complaints', (req, res) => {
 
 // view all complaints (admin)
 app.get('/api/complaints', (req, res) => {
-  // allow filtering by category or status via query params
-  const { category, status } = req.query;
+  // allow filtering by category, status, priority, date range, and search via query params
+  const { category, status, priority, fromDate, toDate, search } = req.query;
   let result = complaints;
   if (category) result = result.filter(c => c.category === category);
   if (status) result = result.filter(c => c.status === status);
+  if (priority) result = result.filter(c => c.priority === priority);
+  if (fromDate) result = result.filter(c => new Date(c.createdAt) >= new Date(fromDate));
+  if (toDate) result = result.filter(c => new Date(c.createdAt) <= new Date(toDate));
+  if (search) result = result.filter(c =>
+    c.description && c.description.toLowerCase().includes(search.toLowerCase())
+  );
   res.json(result);
 });
 

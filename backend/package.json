@@ -1,5 +1,5 @@
 {
-  "name": "hostelops-backend",
+  "name": "sahyadri-backend",
   "version": "1.0.0",
   "description": "Simple complaint management backend",
   "main": "index.js",

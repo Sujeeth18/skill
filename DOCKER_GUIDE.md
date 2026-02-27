@@ -2,7 +2,7 @@
 
 ## Overview
 
-HostelOps uses **Docker** for containerization with **Docker Compose** for orchestration. This document explains the complete containerization strategy.
+SAHYADRI uses **Docker** for containerization with **Docker Compose** for orchestration. This document explains the complete containerization strategy.
 
 ---
 
@@ -749,7 +749,7 @@ environment:           # ✓ Good
 
 ## Conclusion
 
-The HostelOps Docker setup provides:
+The SAHYADRI Docker setup provides:
 - ✅ Lightweight multi-stage builds
 - ✅ Network isolation
 - ✅ Easy orchestration with Compose

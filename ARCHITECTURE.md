@@ -3,7 +3,7 @@
 ## System Architecture Overview
 
 ```
-📊 HostelOps - Complete System Architecture
+📊 SAHYADRI - Complete System Architecture
 
 ┌──────────────────────────────────────────────────────────────────────────┐
 │                        PRODUCTION ENVIRONMENT                            │
@@ -476,7 +476,7 @@ curl http://localhost/api/complaints
 
 ## Conclusion
 
-The HostelOps architecture demonstrates:
+The SAHYADRI architecture demonstrates:
 - ✅ Proper network isolation
 - ✅ Reverse proxy protection
 - ✅ Container security best practices

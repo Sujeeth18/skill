@@ -1,4 +1,4 @@
-# HostelOps: Smart Hostel Complaint & Maintenance Management System
+# SAHYADRI: Smart Complaint & Maintenance Management System
 
 > 🏢 **Production-Ready Containerized Complaint Management System**  
 > A capstone project demonstrating full-stack deployment with Docker, Nginx, and DevOps practices.
@@ -7,7 +7,7 @@
 
 ## 📋 Quick Overview
 
-**HostelOps** is a digital platform that enables hostel students to submit maintenance complaints and allows administrators to track and manage them efficiently.
+**SAHYADRI** is a digital platform that enables hostel students to submit maintenance complaints and allows administrators to track and manage them efficiently.
 
 | Feature | Status |
 |---------|--------|
@@ -22,7 +22,7 @@
 
 ## 🎯 Project Objectives
 
-By deploying HostelOps, students learn:
+By deploying SAHYADRI, students learn:
 - ✅ Full-stack application architecture
 - ✅ Docker containerization practices
 - ✅ Nginx reverse proxy configuration
@@ -597,7 +597,7 @@ By completing this project, you'll understand:
 
 ## 📄 License & Attribution
 
-**HostelOps** - Smart Hostel Complaint Management System  
+**SAHYADRI** - Smart Complaint Management System  
 Milestone Project: Full Stack Deployment & DevOps Engineering  
 Academic Purpose: Learning DevOps, Docker, and Production Deployment  
 

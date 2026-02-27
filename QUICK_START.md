@@ -1,4 +1,4 @@
-# HostelOps - Quick Start Testing Guide
+# SAHYADRI - Quick Start Testing Guide
 
 ## ⚡ Deploy in 2 Minutes
 
@@ -42,7 +42,7 @@ hostel-nginx      | Listening on port 80
 
 **You should see:**
 ```
-🏢 HostelOps - Complaint Management System
+🏢 SAHYADRI - Complaint Management System
 
 Student | Admin    ← Navigation buttons
 
@@ -91,7 +91,7 @@ Result: List shows 2 complaints
 
 **You should see:**
 ```
-🏢 HostelOps - Complaint Management System
+🏢 SAHYADRI - Complaint Management System
 
 Student | Admin    ← Click Admin button
 
@@ -447,6 +447,6 @@ docker-compose up --build
 ---
 
 **Testing Complete!** 🎉  
-Your HostelOps system is live and working.
+Your SAHYADRI system is live and working.
 
 For questions about any feature or configuration, refer to the comprehensive documentation guides.

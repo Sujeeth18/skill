@@ -4,9 +4,15 @@ function AdminModule() {
   const [filteredComplaints, setFilteredComplaints] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [groupByStatus, setGroupByStatus] = useState(false);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const [categories, setCategories] = useState([]);
+  const [statusCounts, setStatusCounts] = useState({});
 
   const fetchComplaints = async () => {
     setLoading(true);
@@ -14,6 +20,10 @@ function AdminModule() {
       const params = new URLSearchParams();
       if (categoryFilter) params.append("category", categoryFilter);
       if (statusFilter) params.append("status", statusFilter);
+      if (priorityFilter) params.append("priority", priorityFilter);
+      if (dateFrom) params.append("fromDate", dateFrom);
+      if (dateTo) params.append("toDate", dateTo);
+      if (searchTerm) params.append("search", searchTerm);
 
       const url = `/api/complaints${params.toString() ? "?" + params.toString() : ""}`;
       const res = await fetch(url);
@@ -23,6 +33,14 @@ function AdminModule() {
       // Extract unique categories
       const uniqueCategories = [...new Set(data.map((c) => c.category))];
       setCategories(uniqueCategories);
+
+      // compute status counts
+      const counts = data.reduce((acc, c) => {
+        const key = c.status.toLowerCase();
+        acc[key] = (acc[key] || 0) + 1;
+        return acc;
+      }, {});
+      setStatusCounts(counts);
     } catch (error) {
       console.error("Error fetching complaints:", error);
       alert("Error fetching complaints");
@@ -34,7 +52,7 @@ function AdminModule() {
   useEffect(() => {
     fetchComplaints();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categoryFilter, statusFilter]);
+  }, [categoryFilter, statusFilter, priorityFilter, dateFrom, dateTo, searchTerm]);
 
   const updateComplaintStatus = async (id, newStatus) => {
     setUpdatingId(id);
@@ -65,6 +83,10 @@ function AdminModule() {
   const clearFilters = () => {
     setCategoryFilter("");
     setStatusFilter("");
+    setPriorityFilter("");
+    setDateFrom("");
+    setDateTo("");
+    setSearchTerm("");
   };
 
   const getStatusColor = (status) => {
@@ -109,6 +131,35 @@ function AdminModule() {
             </select>
           </div>
 
+          <div className="filter-input">
+            <label>Priority:</label>
+            <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
+              <option value="">All</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+
+          <div className="filter-input">
+            <label>From:</label>
+            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
+          </div>
+          <div className="filter-input">
+            <label>To:</label>
+            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} />
+          </div>
+
+          <div className="filter-input" style={{flex: '1'}}>
+            <label>Search:</label>
+            <input
+              type="text"
+              placeholder="search description"
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+            />
+          </div>
+
           <button onClick={clearFilters} className="btn btn-secondary">
             Clear Filters
           </button>
@@ -117,11 +168,75 @@ function AdminModule() {
 
       <div className="card">
         <h2>All Complaints ({filteredComplaints.length})</h2>
+        <div className="status-summary">
+          <span className="status-card" onClick={() => setStatusFilter("")}>All ({filteredComplaints.length})</span>
+          <span className="status-card" onClick={() => setStatusFilter("pending")}>Pending ({statusCounts.pending || 0})</span>
+          <span className="status-card" onClick={() => setStatusFilter("in-progress")}>In Progress ({statusCounts['in-progress'] || 0})</span>
+          <span className="status-card" onClick={() => setStatusFilter("resolved")}>Resolved ({statusCounts.resolved || 0})</span>
+          <label style={{marginLeft:'1rem'}}>
+            <input type="checkbox" checked={groupByStatus} onChange={(e) => setGroupByStatus(e.target.checked)} /> Group by status
+          </label>
+        </div>
 
         {loading ? (
           <p className="loading">Loading complaints...</p>
         ) : filteredComplaints.length === 0 ? (
           <p className="no-data">No complaints found.</p>
+        ) : groupByStatus ? (
+          <div className="complaints-table">
+            {['pending', 'in-progress', 'resolved'].map(statusKey => (
+              <React.Fragment key={statusKey}>
+                <h3 style={{marginTop:'1rem'}}>{statusKey.replace('-', ' ').toUpperCase()} ({(statusCounts[statusKey]||0)})</h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Category</th>
+                      <th>Description</th>
+                      <th>Priority</th>
+                      <th>Status</th>
+                      <th>Date</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredComplaints.filter(c => c.status === statusKey).map((complaint) => (
+                      <tr key={complaint.id}>
+                        <td>#{complaint.id}</td>
+                        <td>{complaint.category}</td>
+                        <td className="description-col">
+                          {complaint.description.substring(0, 50)}...
+                        </td>
+                        <td>
+                          <span className={`badge badge-${complaint.priority.toLowerCase()}`}>
+                            {complaint.priority}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`status ${getStatusColor(complaint.status)}`}>
+                            {complaint.status}
+                          </span>
+                        </td>
+                        <td>{new Date(complaint.createdAt).toLocaleDateString()}</td>
+                        <td>
+                          <select
+                            value={complaint.status}
+                            onChange={(e) => updateComplaintStatus(complaint.id, e.target.value)}
+                            disabled={updatingId === complaint.id}
+                            className="status-selector"
+                          >
+                            <option value="pending">Pending</option>
+                            <option value="in-progress">In Progress</option>
+                            <option value="resolved">Resolved</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </React.Fragment>
+            ))}
+          </div>
         ) : (
           <div className="complaints-table">
             <table>

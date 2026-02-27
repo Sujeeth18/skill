@@ -57,8 +57,8 @@ function LoginRegister({ onLogin }) {
     <div className="login-container">
       <div className="login-box">
         <div className="login-header">
-          <h1>🏢 HostelOps</h1>
-          <p>Hostel Complaint & Maintenance Management</p>
+          <h1>🏢 SAHYADRI</h1>
+          <p>Complaint & Maintenance Management</p>
         </div>
 
         <div className="login-tabs">

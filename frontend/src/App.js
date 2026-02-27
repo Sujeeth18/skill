@@ -45,7 +45,7 @@ function App() {
       <div className="app-container">
         <nav className="navbar">
           <div className="navbar-left">
-            <h1 className="app-title">🏢 HostelOps - Complaint Management System</h1>
+            <h1 className="app-title">🏢 SAHYADRI - Complaint Management System</h1>
           </div>
           <div className="navbar-right">
             {user.role === "admin" ? (
@@ -85,7 +85,7 @@ function App() {
         </Routes>
 
         <footer className="footer">
-          <p>&copy; 2026 HostelOps - Smart Hostel Management | Milestone Project</p>
+          <p>&copy; 2026 SAHYADRI - Complaint Management | Milestone Project</p>
         </footer>
       </div>
     </Router>
