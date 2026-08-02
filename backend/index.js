@@ -5,9 +5,22 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// in-memory storage for demonstration
+// in-memory storage with simple file persistence for demonstration
+const fs = require('fs');
+const USERS_DB = './users.json';
 const complaints = [];
-const users = [];
+let users = [];
+
+// load users from file if present
+try {
+  if (fs.existsSync(USERS_DB)) {
+    const data = fs.readFileSync(USERS_DB, 'utf8');
+    users = JSON.parse(data) || [];
+  }
+} catch (err) {
+  console.error('Failed to load users DB:', err.message);
+  users = [];
+}
 let nextId = 1;
 
 // user registration
@@ -38,6 +51,13 @@ app.post('/api/register', (req, res) => {
   };
   users.push(user);
 
+  // persist users
+  try {
+    fs.writeFileSync(USERS_DB, JSON.stringify(users, null, 2));
+  } catch (err) {
+    console.error('Failed to persist user:', err.message);
+  }
+
   res.status(201).json({
     message: 'User registered successfully',
     user: { id: user.id, username: user.username, role: user.role }
@@ -55,15 +75,9 @@ app.post('/api/login', (req, res) => {
 
   // Find user
   const user = users.find(u => u.username === username);
-  
-  // For demo: allow any username/password combination
+
   if (!user) {
-    // Create a temporary user session
-    const tempUser = { username, role: 'student' };
-    return res.json({
-      message: 'logged in',
-      user: tempUser
-    });
+    return res.status(401).json({ error: 'Invalid credentials' });
   }
 
   // Verify password (in production: use bcrypt)
@@ -108,6 +122,8 @@ app.get('/api/complaints', (req, res) => {
   );
   res.json(result);
 });
+
+// NOTE: debug endpoints removed for production-like behavior
 
 // update status
 app.patch('/api/complaints/:id', (req, res) => {

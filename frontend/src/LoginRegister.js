@@ -7,6 +7,7 @@ function LoginRegister({ onLogin }) {
   const [role, setRole] = useState("student");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [serverMessage, setServerMessage] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -26,24 +27,40 @@ function LoginRegister({ onLogin }) {
     setLoading(true);
 
     try {
+      setServerMessage("");
       const endpoint = isLogin ? "/api/login" : "/api/register";
+      const payload = isLogin
+        ? { username, password }
+        : { username, password, role };
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password, role }),
+        body: JSON.stringify(payload),
       });
 
       if (response.ok) {
-        // eslint-disable-next-line no-unused-vars
         const data = await response.json();
+        const loggedInUser = data.user || { username, role };
         // Store user info in localStorage
-        localStorage.setItem(
-          "user",
-          JSON.stringify({ username, role })
-        );
-        onLogin({ username, role });
+        localStorage.setItem("user", JSON.stringify(loggedInUser));
+        setServerMessage(`Logged in as ${loggedInUser.role}`);
+        if (isLogin && loggedInUser.role !== role) {
+          setServerMessage(
+            `Server returned role '${loggedInUser.role}'. If you expected '${role}', please ensure you registered with that role.`
+          );
+        }
+        onLogin(loggedInUser);
       } else {
-        setError(isLogin ? "Invalid credentials" : "Registration failed");
+        let errMsg = isLogin ? "Invalid credentials" : "Registration failed";
+        try {
+          const errData = await response.json();
+          errMsg = errData.error || errData.message || JSON.stringify(errData) || errMsg;
+        } catch (e) {
+          const txt = await response.text().catch(() => null);
+          if (txt) errMsg = txt;
+        }
+        setServerMessage("");
+        setError(errMsg);
       }
     } catch (error) {
       console.error("Error:", error);
@@ -123,6 +140,7 @@ function LoginRegister({ onLogin }) {
                 <option value="student">Student</option>
                 <option value="admin">Admin</option>
               </select>
+              <small className="role-note">Select your role for registration.</small>
             </div>
           )}
 
@@ -142,9 +160,10 @@ function LoginRegister({ onLogin }) {
         </form>
 
         <div className="login-footer">
+          {serverMessage && <div className="server-message">{serverMessage}</div>}
           <p className="demo-info">
             {isLogin ? (
-              <>Demo: Try any username/password combo to login</>
+              <>Demo: Use the role dropdown if you need admin access for demos.</>
             ) : (
               <>Select your role before registering</>
             )}
