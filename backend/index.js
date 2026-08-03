@@ -1,138 +1,335 @@
-const express = require('express');
-const cors = require('cors');
+const authenticateToken = require("./middleware/auth");
+
+require("dotenv").config();
+
+
+const express = require("express");
+const cors = require("cors");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
+const db = require("./config/db");
 
 const app = express();
+
 app.use(cors());
 app.use(express.json());
 
-// in-memory storage with simple file persistence for demonstration
-const fs = require('fs');
-const USERS_DB = './users.json';
-const complaints = [];
-let users = [];
+// ======================
+// Initialize Database
+// ======================
 
-// load users from file if present
-try {
-  if (fs.existsSync(USERS_DB)) {
-    const data = fs.readFileSync(USERS_DB, 'utf8');
-    users = JSON.parse(data) || [];
-  }
-} catch (err) {
-  console.error('Failed to load users DB:', err.message);
-  users = [];
-}
-let nextId = 1;
-
-// user registration
-app.post('/api/register', (req, res) => {
-  const { username, password, role } = req.body;
-
-  // Validation
-  if (!username || !password) {
-    return res.status(400).json({ error: 'Username and password required' });
-  }
-
-  if (password.length < 6) {
-    return res.status(400).json({ error: 'Password must be at least 6 characters' });
-  }
-
-  // Check if user already exists
-  const existing = users.find(u => u.username === username);
-  if (existing) {
-    return res.status(400).json({ error: 'Username already taken' });
-  }
-
-  // Create user
-  const user = {
-    id: users.length + 1,
-    username,
-    password, // In production: hash this!
-    role: role || 'student'
-  };
-  users.push(user);
-
-  // persist users
+(async () => {
   try {
-    fs.writeFileSync(USERS_DB, JSON.stringify(users, null, 2));
+    const connection = await db.getConnection();
+
+    console.log("✅ Connected to MySQL");
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        username VARCHAR(100) UNIQUE NOT NULL,
+        password VARCHAR(255) NOT NULL,
+        role VARCHAR(20) DEFAULT 'student',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS complaints (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        username VARCHAR(100),
+        category VARCHAR(100),
+        description TEXT,
+        priority VARCHAR(20),
+        status VARCHAR(20) DEFAULT 'pending',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    console.log("✅ Tables Ready");
+
+    connection.release();
+
   } catch (err) {
-    console.error('Failed to persist user:', err.message);
+    console.error("❌ Database Error:", err.message);
   }
+})();
 
-  res.status(201).json({
-    message: 'User registered successfully',
-    user: { id: user.id, username: user.username, role: user.role }
+// ======================
+// Register
+// ======================
+
+app.post("/api/register", async (req, res) => {
+  try {
+
+    const { username, password, role } = req.body;
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    if (!username || !password) {
+      return res.status(400).json({
+        error: "Username and password required",
+      });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        error: "Password must be at least 6 characters",
+      });
+    }
+
+    const [existing] = await db.query(
+      "SELECT * FROM users WHERE username=?",
+      [username]
+    );
+
+    if (existing.length > 0) {
+      return res.status(400).json({
+        error: "Username already exists",
+      });
+    }
+
+    const [result] = await db.query(
+  "INSERT INTO users(username,password,role) VALUES(?,?,?)",
+  [username, hashedPassword, role || "student"]
+);
+
+    res.status(201).json({
+      message: "Registration Successful",
+      user: {
+        id: result.insertId,
+        username,
+        role: role || "student",
+      },
+    });
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      error: "Database Error",
+    });
+
+  }
+});
+
+// ======================
+// Login
+// ======================
+
+app.post("/api/login", async (req, res) => {
+
+  try {
+
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+      return res.status(400).json({
+        error: "Username and password required",
+      });
+    }
+
+    const [rows] = await db.query(
+      "SELECT * FROM users WHERE username=?",
+      [username]
+    );
+
+    if (rows.length === 0) {
+      return res.status(401).json({
+        error: "User not found",
+      });
+    }
+
+    const user = rows[0];
+
+   const isMatch = await bcrypt.compare(password, user.password);
+
+if (!isMatch) {
+  return res.status(401).json({
+    error: "Invalid Password",
   });
+}
+
+const token = jwt.sign(
+  {
+    id: user.id,
+    username: user.username,
+    role: user.role,
+  },
+  process.env.JWT_SECRET,
+  {
+    expiresIn: "24h",
+  }
+);
+
+    res.json({
+  message: "Logged in",
+  token,
+  user: {
+    id: user.id,
+    username: user.username,
+    role: user.role,
+  },
 });
 
-// user login
-app.post('/api/login', (req, res) => {
-  const { username, password } = req.body;
+  } catch (err) {
 
-  // Validation
-  if (!username || !password) {
-    return res.status(400).json({ error: 'Username and password required' });
+    console.error(err);
+
+    res.status(500).json({
+      error: "Database Error",
+    });
+
   }
 
-  // Find user
-  const user = users.find(u => u.username === username);
+});
 
-  if (!user) {
-    return res.status(401).json({ error: 'Invalid credentials' });
+// ======================
+// Submit Complaint
+// ======================
+
+app.post("/api/complaints", authenticateToken, async (req, res) => {
+  console.log("Authorization:", req.headers.authorization);
+console.log("User:", req.user);
+console.log("POST /api/complaints");
+console.log(req.body);
+  try {
+
+    const username = req.user.username;
+    console.log("Username before INSERT:", username);
+const { category, description, priority } = req.body;
+
+    const [result] = await db.query(
+      `INSERT INTO complaints
+      (username,category,description,priority,status)
+      VALUES(?,?,?,?,?)`,
+      [
+        username || "Anonymous",
+        category,
+        description,
+        priority,
+        "pending",
+      ]
+    );
+
+    const [rows] = await db.query(
+      "SELECT * FROM complaints WHERE id=?",
+      [result.insertId]
+    );
+
+    res.status(201).json(rows[0]);
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      error: "Database Error",
+    });
+
   }
 
-  // Verify password (in production: use bcrypt)
-  if (user.password !== password) {
-    return res.status(401).json({ error: 'Invalid password' });
+});
+
+// ======================
+// Get All Complaints
+// ======================
+
+app.get("/api/complaints", authenticateToken, async (req, res) => {
+
+  try {
+    const username = req.user.username;
+const role = req.user.role;
+    const { category, status } = req.query;
+
+   let sql;
+
+const values = [];
+
+if (role === "admin") {
+    sql = "SELECT * FROM complaints WHERE 1=1";
+} else {
+    sql = "SELECT * FROM complaints WHERE username=?";
+    values.push(username);
+}
+
+
+    if (category) {
+      sql += " AND category=?";
+      values.push(category);
+    }
+
+    if (status) {
+      sql += " AND status=?";
+      values.push(status);
+    }
+
+    sql += " ORDER BY id DESC";
+
+    const [rows] = await db.query(sql, values);
+
+    res.json(rows);
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      error: "Database Error",
+    });
+
   }
 
-  res.json({
-    message: 'logged in',
-    user: { id: user.id, username: user.username, role: user.role }
-  });
 });
 
-// submit complaint
-app.post('/api/complaints', (req, res) => {
-  const { category, description, priority, username } = req.body;
-  const complaint = {
-    id: nextId++,
-    category,
-    description,
-    priority,
-    status: 'pending',
-    username: username || 'Anonymous',
-    createdAt: new Date().toISOString(),
-  };
-  complaints.push(complaint);
-  res.status(201).json(complaint);
+// ======================
+// Update Complaint Status
+// ======================
+
+app.patch("/api/complaints/:id", async (req, res) => {
+
+  try {
+
+    const id = req.params.id;
+
+    const { status } = req.body;
+
+    await db.query(
+      "UPDATE complaints SET status=? WHERE id=?",
+      [status, id]
+    );
+
+    const [rows] = await db.query(
+      "SELECT * FROM complaints WHERE id=?",
+      [id]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        error: "Complaint not found",
+      });
+    }
+
+    res.json(rows[0]);
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      error: "Database Error",
+    });
+
+  }
+
 });
 
-// view all complaints (admin)
-app.get('/api/complaints', (req, res) => {
-  // allow filtering by category, status, priority, date range, and search via query params
-  const { category, status, priority, fromDate, toDate, search } = req.query;
-  let result = complaints;
-  if (category) result = result.filter(c => c.category === category);
-  if (status) result = result.filter(c => c.status === status);
-  if (priority) result = result.filter(c => c.priority === priority);
-  if (fromDate) result = result.filter(c => new Date(c.createdAt) >= new Date(fromDate));
-  if (toDate) result = result.filter(c => new Date(c.createdAt) <= new Date(toDate));
-  if (search) result = result.filter(c =>
-    c.description && c.description.toLowerCase().includes(search.toLowerCase())
-  );
-  res.json(result);
-});
-
-// NOTE: debug endpoints removed for production-like behavior
-
-// update status
-app.patch('/api/complaints/:id', (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  const complaint = complaints.find(c => c.id === id);
-  if (!complaint) return res.status(404).json({ error: 'not found' });
-  complaint.status = req.body.status || complaint.status;
-  res.json(complaint);
-});
+// ======================
+// Start Server
+// ======================
 
 const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => console.log(`Backend listening on ${PORT}`));
+
+app.listen(PORT, () => {
+  console.log(`🚀 Backend running on port ${PORT}`);
+});

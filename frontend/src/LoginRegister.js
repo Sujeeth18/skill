@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 
+console.log("LOGINREGISTER LOADED");
+
 function LoginRegister({ onLogin }) {
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState("");
@@ -39,10 +41,13 @@ function LoginRegister({ onLogin }) {
       });
 
       if (response.ok) {
-        const data = await response.json();
-        const loggedInUser = data.user || { username, role };
-        // Store user info in localStorage
-        localStorage.setItem("user", JSON.stringify(loggedInUser));
+       const data = await response.json();
+
+localStorage.setItem("token", data.token);
+console.log("TOKEN SAVED:", localStorage.getItem("token"));
+const loggedInUser = data.user || { username, role };
+
+localStorage.setItem("user", JSON.stringify(loggedInUser));
         setServerMessage(`Logged in as ${loggedInUser.role}`);
         if (isLogin && loggedInUser.role !== role) {
           setServerMessage(

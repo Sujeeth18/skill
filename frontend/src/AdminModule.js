@@ -28,6 +28,7 @@ function AdminModule() {
       const url = `/api/complaints${params.toString() ? "?" + params.toString() : ""}`;
       const res = await fetch(url);
       const data = await res.json();
+      console.log("Complaints from API:", data);
       setFilteredComplaints(data);
 
       // Extract unique categories
@@ -217,7 +218,7 @@ function AdminModule() {
                             {complaint.status}
                           </span>
                         </td>
-                        <td>{new Date(complaint.createdAt).toLocaleDateString()}</td>
+                        <td>{new Date(complaint.created_at).toLocaleDateString()}</td>
                         <td>
                           <select
                             value={complaint.status}
@@ -269,7 +270,7 @@ function AdminModule() {
                         {complaint.status}
                       </span>
                     </td>
-                    <td>{new Date(complaint.createdAt).toLocaleDateString()}</td>
+                    <td>{new Date(complaint.created_at).toLocaleDateString()}</td>
                     <td>
                       <select
                         value={complaint.status}
