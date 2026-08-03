@@ -42,7 +42,8 @@ function LoginRegister({ onLogin }) {
 
       if (response.ok) {
        const data = await response.json();
-
+console.log("LOGIN RESPONSE:", data);
+console.log("TOKEN:", data.token);
 localStorage.setItem("token", data.token);
 console.log("TOKEN SAVED:", localStorage.getItem("token"));
 const loggedInUser = data.user || { username, role };

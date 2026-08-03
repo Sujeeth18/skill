@@ -14,6 +14,7 @@ function AdminModule() {
   const [categories, setCategories] = useState([]);
   const [statusCounts, setStatusCounts] = useState({});
 
+
   const fetchComplaints = async () => {
     setLoading(true);
     try {
@@ -25,19 +26,40 @@ function AdminModule() {
       if (dateTo) params.append("toDate", dateTo);
       if (searchTerm) params.append("search", searchTerm);
 
-      const url = `/api/complaints${params.toString() ? "?" + params.toString() : ""}`;
-      const res = await fetch(url);
-      const data = await res.json();
+      const token = localStorage.getItem("token");
+
+const url = `/api/admin/complaints${params.toString() ? "?" + params.toString() : ""}`;
+
+const res = await fetch(url, {
+  headers: {
+    Authorization: `Bearer ${token}`,
+  },
+});
+      const data = await res.json().catch(() => null);
       console.log("Complaints from API:", data);
-      setFilteredComplaints(data);
+
+      if (!res.ok) {
+        // API returned an error (e.g. invalid/expired token). Show message if available
+        const msg = data && data.message ? data.message : `Error ${res.status}`;
+        console.error("API error fetching complaints:", msg);
+        alert(msg);
+        setFilteredComplaints([]);
+        setCategories([]);
+        setStatusCounts({});
+        return;
+      }
+
+      // Ensure we have an array before using array methods
+      const complaints = Array.isArray(data) ? data : [];
+      setFilteredComplaints(complaints);
 
       // Extract unique categories
-      const uniqueCategories = [...new Set(data.map((c) => c.category))];
+      const uniqueCategories = [...new Set(complaints.map((c) => c.category))];
       setCategories(uniqueCategories);
 
       // compute status counts
-      const counts = data.reduce((acc, c) => {
-        const key = c.status.toLowerCase();
+      const counts = complaints.reduce((acc, c) => {
+        const key = (c.status || "").toLowerCase();
         acc[key] = (acc[key] || 0) + 1;
         return acc;
       }, {});
@@ -58,11 +80,16 @@ function AdminModule() {
   const updateComplaintStatus = async (id, newStatus) => {
     setUpdatingId(id);
     try {
-      const res = await fetch(`/api/complaints/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus }),
-      });
+      const token = localStorage.getItem("token");
+
+const res = await fetch(`/api/complaints/${id}`, {
+  method: "PATCH",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  },
+  body: JSON.stringify({ status: newStatus }),
+});
 
       if (res.ok) {
         const updated = await res.json();

@@ -282,6 +282,32 @@ if (role === "admin") {
 
 });
 
+app.get("/api/admin/complaints", authenticateToken, async (req, res) => {
+  try {
+    // Allow only admins
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        error: "Access denied. Admin only.",
+      });
+    }
+
+    const [rows] = await db.query(
+      "SELECT * FROM complaints ORDER BY id DESC"
+    );
+
+    res.json(rows);
+
+  } catch (err) {
+    console.error(err);
+
+    res.status(500).json({
+      error: "Database Error",
+    });
+  }
+});
+
+
+
 // ======================
 // Update Complaint Status
 // ======================
